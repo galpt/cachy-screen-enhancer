@@ -15,10 +15,10 @@ from cse.correction import GamutCorrection, ScanoutCorrection, WhitePoint
 from cse.gamut import GamutScore
 from cse.icc import EncodedSpace, Profile
 from cse.panel import Panel
-from cse.transfer import PowerCurve, SrgbCurve
+from cse.transfer import DeepShadowCurve, PowerCurve, SrgbCurve
 
 SPACES = [SRGB, DISPLAY_P3, ADOBE_RGB, REC_2020]
-TONES = [PowerCurve(2.2), PowerCurve(2.4), SrgbCurve()]
+TONES = [PowerCurve(2.2), PowerCurve(2.4), SrgbCurve(), DeepShadowCurve()]
 KWIN_GAMMA = 2.2
 
 
@@ -114,13 +114,13 @@ def test_grays_follow_the_tone_curve(tone, make, white, panel):
         assert (x / (x + y + z), y / (x + y + z)) == pytest.approx(goal, abs=5e-4)
 
 
-@pytest.mark.parametrize("tone", TONES)
+@pytest.mark.parametrize("tone, first", [*((tone, 0) for tone in TONES[:3]), (TONES[3], 4)])
 @pytest.mark.parametrize("white", WhitePoint)
-def test_shadows_stay_distinct(tone, white, panel):
+def test_shadows_stay_distinct(tone, first, white, panel):
     curves = ScanoutCorrection(tone, white).calibrate(panel).curves
     for curve in curves:
         assert curve[0] == 0
-        steps = [KWinModel._look_up(curve, level / 255) for level in range(256)]
+        steps = [KWinModel._look_up(curve, level / 255) for level in range(first, 256)]
         ten_bit = [round(value * 1023) for value in steps]
         assert all(low < high for low, high in zip(ten_bit, ten_bit[1:]))
 

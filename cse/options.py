@@ -7,7 +7,7 @@ from enum import Enum
 
 from .color import ADOBE_RGB, DISPLAY_P3, REC_2020, SRGB
 from .correction import Correction, GamutCorrection, ScanoutCorrection, WhitePoint
-from .transfer import PowerCurve, SrgbCurve
+from .transfer import DeepShadowCurve, PowerCurve, SrgbCurve
 
 
 @dataclass(frozen=True)
@@ -41,6 +41,8 @@ class Menu(Enum):
                PowerCurve(2.4)),
         Choice("srgb", "sRGB curve", "lighter shadows, which reveal dark detail",
                SrgbCurve()),
+        Choice("deep", "Deep shadows", "much darker shadows, for looks rather than accuracy",
+               DeepShadowCurve()),
     )
     WHITE = "white", "White point", (
         Choice("d65", "D65", "the white of all standards, may dim the display slightly",

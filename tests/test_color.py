@@ -5,7 +5,7 @@ from cse.color import (
     Matrix3,
 )
 from cse.gamut import GamutScore, coverage, volume
-from cse.transfer import PowerCurve, SrgbCurve
+from cse.transfer import DeepShadowCurve, PowerCurve, SrgbCurve
 
 
 def test_srgb_matrix_matches_the_standard():
@@ -51,6 +51,22 @@ def test_coverages_match_displaycal():
 def test_wide_gamut_covers_every_standard():
     score = GamutScore.of(REC_2020)
     assert min(score.srgb, score.adobe_rgb, score.dci_p3) > 0.999
+
+
+def test_srgb_curve_is_reversible():
+    curve = SrgbCurve()
+    for level in range(256):
+        assert curve.encode(curve.decode(level / 255)) == pytest.approx(level / 255, abs=1e-6)
+
+
+def test_deep_shadows():
+    curve, gamma = DeepShadowCurve(), PowerCurve(2.2)
+    levels = [255 * gamma.encode(curve.decode(level / 255)) for level in range(256)]
+    assert (levels[0], levels[255]) == (0, pytest.approx(255))
+    assert all(low < high for low, high in zip(levels, levels[1:]))
+    # Version 1 showed these levels, apart from its fault below level 24.
+    shown = [levels[level] for level in (24, 32, 64, 128, 192)]
+    assert shown == pytest.approx([16.80, 26.09, 61.74, 129.00, 193.38], abs=0.02)
 
 
 def test_transfer_functions():

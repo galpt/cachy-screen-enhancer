@@ -123,8 +123,9 @@ The *tone curve* determines how bright each level between black and white is, an
 - **Gamma 2.2** is what most games, films and web pages are made for. Shadows look natural.
 - **Gamma 2.4** makes shadows deeper, which suits films in a dark room.
 - **sRGB curve** makes shadows lighter, which reveals detail in dark scenes.
+- **Deep shadows** makes shadows much darker and leaves the midtones nearly unchanged. The higher contrast lets colors appear more vivid, but the picture is darker than its author intended.
 
-In all three cases, black remains black. In the performance mode, every one of the 256 levels of gray also keeps a value of its own. In the accuracy mode, this does not hold for the darkest few levels, as explained under [Limitations](#limitations).
+In all cases, black remains black. In the performance mode, every one of the 256 levels of gray also keeps a value of its own, except for the lowest four with deep shadows. In the accuracy mode, this does not hold for the darkest few levels, as explained under [Limitations](#limitations).
 
 ### White point
 
@@ -144,7 +145,7 @@ Some settings on the *Display Configuration* page of System Settings affect colo
 |--------|---------|-------------|
 | `--mode` | `accuracy` | `accuracy` or `performance` |
 | `--standard` | `all` | `all`, `srgb`, `dci-p3` or `adobe-rgb` |
-| `--tone` | `2.2` | `2.2`, `2.4` or `srgb` |
+| `--tone` | `2.2` | `2.2`, `2.4`, `srgb` or `deep` |
 | `--white` | `d65` | `d65` or `native` |
 | `--display` | | Name of the display, e.g., `DP-1`. It is needed only if there are several. |
 | `--yes` | | Ask nothing, and use the default for every option that is not given |
@@ -199,7 +200,9 @@ The accuracy mode needs a matrix between two curves. KWin 6.8.4 does not let the
 
 Version 1 was inspired by [win11hdr-srgb-to-gamma2.2-icm](https://github.com/dylanraga/win11hdr-srgb-to-gamma2.2-icm), which improves shadows on Windows 11. In HDR mode, Windows displays ordinary content with the sRGB curve, although most of it is made for gamma 2.2, and this makes shadows look washed out. The original project replaces one curve with the other, and is correct for that purpose.
 
-KWin already displays ordinary content with gamma 2.2. The error that the original project corrects does not exist there, so applying its curve to KWin, as version 1 did, introduced an error instead. Version 1 also raised the darkest levels, which merged levels 8 to 16 into nearly the same gray. Version 2 calculates the curve from what KWin and the panel actually do, and keeps the intention of the original project as a choice of tone curves.
+KWin already displays ordinary content with gamma 2.2. The error that the original project corrects does not exist there, so applying its curve to KWin, as version 1 did, introduced an error instead. The result was darker shadows than intended, which some users prefer. Version 1 also contained a wrong constant, which merged levels 8 to 16 into nearly the same gray.
+
+Version 2 calculates the curve from what KWin and the panel actually do. Its default, gamma 2.2, is the result that the original project aims for on Windows. The deep shadows choice provides the look of version 1 without its fault.
 
 ## Development
 
@@ -218,7 +221,7 @@ Contributions should not add dependencies without need. A report about a display
 - The correction is only as good as the EDID. Some manufacturers store approximate values, and the aging of a panel is not taken into account.
 - HDR and wide color gamut have to be turned off for the display, because KWin uses other profiles in those modes.
 - In the accuracy mode, KWin approximates the darkest levels, up to about level 6 of 255, with a straight line. They appear slightly darker than intended, and the lowest of them may not be distinguishable from black. The performance mode is not affected.
-- With gamma 2.4 or the sRGB curve, the hue of saturated colors can deviate slightly, because the curve is applied to the channels of the panel.
+- With a tone curve other than gamma 2.2, the hue of saturated colors can deviate slightly, because the curve is applied to the channels of the panel.
 - Direct scanout has been confirmed with an AMD graphics card on KWin 6.8.4. It also depends on the window and on the graphics driver.
 
 ## See also

@@ -43,3 +43,24 @@ class SrgbCurve(TransferFunction):
         if signal <= 0.04045:
             return signal / 12.92
         return ((signal + 0.055) / 1.055) ** 2.4
+
+    def encode(self, light: float) -> float:
+        light = min(max(light, 0.0), 1.0)
+        if light <= 0.0031308:
+            return light * 12.92
+        return 1.055 * light ** (1 / 2.4) - 0.055
+
+
+class DeepShadowCurve(TransferFunction):
+    """Gamma 2.2 with the step from the sRGB curve to gamma 2.2 on top.
+
+    Windows needs this step in HDR mode to arrive at gamma 2.2. A desktop that
+    starts from gamma 2.2 gets darker shadows and nearly the same midtones.
+    """
+
+    def __init__(self) -> None:
+        self._power = PowerCurve(2.2)
+        self._srgb = SrgbCurve()
+
+    def _decode(self, signal: float) -> float:
+        return self._power.decode(self._srgb.encode(self._power.decode(signal)))
