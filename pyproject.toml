@@ -1,25 +1,19 @@
 [project]
 name = "cachy-screen-enhancer"
-version = "1.0.0"
-description = "ICC color profiles that correct sRGB to pure gamma 2.2 for CachyOS/Linux"
-authors = [
-    { name = "Galih Tama", email = "galpt@v.recipes" },
-]
-license = { text = "BSD 3-Clause" }
+version = "2.0.0"
+description = "Color correction for KDE Plasma displays through KWin's ICC pipeline"
+readme = "README.md"
+authors = [{ name = "Galih Tama", email = "galpt@v.recipes" }]
+license = "BSD-3-Clause"
+license-files = ["LICENSE"]
 requires-python = ">=3.11"
-dependencies = []
-optional-dependencies = { dev = ["pytest", "pytest-cov"] }
 
 [project.scripts]
-cse-gen = "cse_gen:main"
+cachy-screen-enhancer = "cse.cli:main"
 
 [build-system]
-requires = ["setuptools>=64"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
-[tool.setuptools.packages.find]
-where = ["src"]
-include = ["cse_lib*"]
-
 [tool.setuptools]
-py-modules = ["cse_gen"]
+packages = ["cse"]
