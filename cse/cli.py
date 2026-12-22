@@ -205,7 +205,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
     if os.geteuid() == 0:
         console.error("run this program as the user of the desktop, without sudo")
         return 1
-    kwin, legacy = KWin(), LegacyVersion.for_user()
+    kwin, legacy = KWin.for_user(), LegacyVersion.for_user()
     installer = Installer.for_user(kwin, legacy)
     try:
         Application(options, console, kwin, installer, legacy).run()

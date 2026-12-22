@@ -1,5 +1,6 @@
 """Runs the program against a simulated KWin."""
 
+import json
 
 import re
 
@@ -23,10 +24,22 @@ TRADEOFFS = {"preferEfficiency": "prefer efficiency and performance",
 
 class FakeKWin(KWin):
     def __init__(self, drm, outputs):
-        super().__init__(drm)
+        super().__init__(drm, drm / "kwinoutputconfig.json")
         self.outputs = {name: dict(STATE) for name in outputs}
+        self.intensities = {}
         self.version = "kwin 6.8.4"
         self.is_deaf = False
+        for name in outputs:
+            self.set_intensity(name, 0)
+
+    def set_intensity(self, name, percent):
+        self.intensities[name] = percent
+        self._configuration.write_text(json.dumps([
+            {"name": "outputs", "data": [
+                {"uuid": f"uuid-{key}", "sdrGamutWideness": value / 100}
+                for key, value in self.intensities.items()]},
+            {"name": "setups", "data": []},
+        ]))
 
     def _run(self, *command):
         if command[0] == "kwin_wayland":
@@ -42,7 +55,11 @@ class FakeKWin(KWin):
 
     def _configure(self, argument):
         name, key, value = re.fullmatch(r"output\.([^.]+)\.(\w+)\.(.*)", argument).groups()
-        if not self.is_deaf:
+        if self.is_deaf:
+            return
+        if key == "sdrGamut":
+            self.set_intensity(name, int(value))
+        else:
             self.outputs[name][FIELDS[key]] = TRADEOFFS.get(value, value) or "none"
 
 
@@ -56,7 +73,7 @@ def desktop(tmp_path, monkeypatch):
         kwin = FakeKWin(tmp_path / "drm", names)
         monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "data"))
         monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
-        monkeypatch.setattr(cli, "KWin", lambda: kwin)
+        monkeypatch.setattr(cli.KWin, "for_user", lambda: kwin)
         monkeypatch.setattr(legacy, "_CHECKOUT", tmp_path / "checkout")
         monkeypatch.setattr(legacy, "_SYSTEM_PROFILES", tmp_path / "system")
         monkeypatch.setattr(cli.os, "geteuid", lambda: 1000)
@@ -76,7 +93,8 @@ def answer(monkeypatch, *answers):
 
 
 def files(tmp_path):
-    return sorted(path for path in tmp_path.rglob("*") if path.suffix in (".icc", ".json"))
+    return sorted(path for path in tmp_path.rglob("*") if path.suffix in (".icc", ".json")
+                  and path.name != "kwinoutputconfig.json")
 
 
 def test_install_and_remove_restore_everything(desktop, tmp_path):
@@ -186,6 +204,38 @@ def test_ambiguous_connectors_are_not_trusted(desktop, tmp_path):
     other.mkdir()
     (other / "edid").write_bytes(make_edid(name=b"OTHER\n"))
     assert not kwin.display("DP-1").panel.is_described
+
+
+def test_intensity_is_reset_and_restored(desktop):
+    kwin = desktop("DP-1", "DP-2")
+    kwin.set_intensity("DP-1", 29)
+    kwin.set_intensity("DP-2", 50)
+    assert cli.main(["--yes", "--display", "DP-1"]) == 0
+    assert kwin.intensities == {"DP-1": 0, "DP-2": 50}
+    assert cli.main(["--yes", "--display", "DP-1", "--mode", "performance"]) == 0
+    assert cli.main(["--remove"]) == 0
+    assert kwin.intensities == {"DP-1": 29, "DP-2": 50}
+
+
+@pytest.mark.parametrize("content", [None, "[", "[]", "[1]", '{"name": 1}', '[{"name": "outputs"}]'])
+def test_an_unreadable_intensity_counts_as_zero(desktop, content):
+    kwin = desktop("DP-1")
+    path = kwin._configuration
+    path.unlink()
+    if content is not None:
+        path.write_text(content)
+    assert kwin.display("DP-1").settings.intensity == 0
+
+
+def test_archives_without_intensity_are_understood(desktop, tmp_path):
+    kwin = desktop("eDP-1")
+    assert cli.main(["--yes"]) == 0
+    path = next(path for path in files(tmp_path) if path.suffix == ".json")
+    content = json.loads(path.read_text())
+    del content["intensity"]
+    path.write_text(json.dumps(content))
+    assert cli.main(["--remove"]) == 0
+    assert kwin.outputs["eDP-1"]["Color profile source"] == "EDID"
 
 
 def test_status_and_empty_removal(desktop, capsys):

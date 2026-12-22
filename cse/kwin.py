@@ -2,14 +2,16 @@
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import subprocess
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from enum import Enum
 from pathlib import Path
 
 from .panel import Panel
+from .paths import user_directory
 
 _ANSI = re.compile(r"\x1b\[[0-9;]*m")
 _OUTPUT = re.compile(r"^Output: \d+ (?P<name>\S+) (?P<uuid>\S+)$")
@@ -44,6 +46,9 @@ class ColorSettings:
     source: ProfileSource
     profile: str
     tradeoff: Tradeoff
+    # How far KWin stretches sRGB colors towards the gamut of the profile, in
+    # percent. It is known only from a file, so it does not count in comparisons.
+    intensity: int = field(default=0, compare=False)
 
     def without_profile(self) -> ColorSettings:
         """Return the same settings, except that no profile is needed."""
@@ -78,8 +83,13 @@ class KWin:
     # The first release that applies the matrix of the MHC2 tag as intended.
     MINIMUM_VERSION = (6, 7)
 
-    def __init__(self, drm: Path = _DRM) -> None:
+    def __init__(self, drm: Path, configuration: Path) -> None:
         self._drm = drm
+        self._configuration = configuration
+
+    @classmethod
+    def for_user(cls) -> KWin:
+        return cls(_DRM, user_directory("XDG_CONFIG_HOME", ".config") / "kwinoutputconfig.json")
 
     def require_support(self) -> None:
         """Raise an error if this version of KWin cannot apply a correction."""
@@ -121,6 +131,7 @@ class KWin:
             f"{prefix}iccprofile.{settings.profile}",
             f"{prefix}colorProfileSource.{settings.source.value}",
             f"{prefix}colorPowerTradeoff.{settings.tradeoff.value}",
+            f"{prefix}sdrGamut.{settings.intensity}",
         )
         if self.display(name).settings != settings:
             raise KWinError(f"KWin did not accept the color settings of {name}")
@@ -131,13 +142,13 @@ class KWin:
         return Display(
             name,
             uuid,
-            self._parse_settings(fields),
+            self._parse_settings(fields, self._read_intensity(uuid)),
             "enabled" in wide,
             Panel.from_edid(self._read_edid(name), name),
         )
 
     @staticmethod
-    def _parse_settings(fields: dict[str, str]) -> ColorSettings | None:
+    def _parse_settings(fields: dict[str, str], intensity: int) -> ColorSettings | None:
         profile = fields.get("ICC profile", "incapable")
         if profile == "incapable":
             return None
@@ -150,7 +161,20 @@ class KWin:
             source,
             "" if profile == "none" else profile,
             Tradeoff.ACCURACY if is_accurate else Tradeoff.EFFICIENCY,
+            intensity,
         )
+
+    def _read_intensity(self, uuid: str) -> int:
+        """Return a setting that kscreen-doctor can change, but does not print."""
+        try:
+            sections = json.loads(self._configuration.read_text())
+            return next(
+                round(output["sdrGamutWideness"] * 100)
+                for section in sections if section["name"] == "outputs"
+                for output in section["data"] if output.get("uuid") == uuid
+            )
+        except (OSError, ValueError, KeyError, TypeError, AttributeError, StopIteration):
+            return 0
 
     def _read_edid(self, name: str) -> bytes:
         """Return the EDID of a connector, or nothing if it is not certain."""

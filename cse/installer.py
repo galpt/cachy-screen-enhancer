@@ -25,6 +25,7 @@ class SettingsArchive:
             "source": settings.source.value,
             "profile": settings.profile,
             "tradeoff": settings.tradeoff.value,
+            "intensity": settings.intensity,
         }
         path = self._path(display)
         temporary = path.with_suffix(".tmp")
@@ -39,6 +40,8 @@ class SettingsArchive:
                 ProfileSource(content["source"]),
                 str(content["profile"]),
                 Tradeoff(content["tradeoff"]),
+                # The first builds of version 2 did not save this value.
+                int(content.get("intensity", 0)),
             )
         except (OSError, ValueError, KeyError, TypeError):
             return ColorSettings(ProfileSource.SRGB, "", Tradeoff.EFFICIENCY)

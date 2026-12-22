@@ -16,6 +16,7 @@ The corrected display presents itself as a standard color space. [DisplayCAL](ht
   - [Color standards](#color-standards)
   - [Shadows and tone](#shadows-and-tone)
   - [White point](#white-point)
+  - [Other display settings](#other-display-settings)
   - [Options](#options)
 - [Design](#design)
   - [Virtual display](#virtual-display)
@@ -123,11 +124,19 @@ The *tone curve* determines how bright each level between black and white is, an
 - **Gamma 2.4** makes shadows deeper, which suits films in a dark room.
 - **sRGB curve** makes shadows lighter, which reveals detail in dark scenes.
 
-In all three cases, black remains black, and every one of the 256 levels of gray keeps a value of its own in the 10-bit curve that is sent to the display.
+In all three cases, black remains black. In the performance mode, every one of the 256 levels of gray also keeps a value of its own. In the accuracy mode, this does not hold for the darkest few levels, as explained under [Limitations](#limitations).
 
 ### White point
 
 D65 is the daylight white that all of these standards share. Reaching it may lower the brightness slightly, because the strongest channel of the panel has to be reduced. The native white point keeps the full brightness.
+
+### Other display settings
+
+Some settings on the *Display Configuration* page of System Settings affect colors as well.
+
+- **sRGB color intensity** stretches ordinary colors towards the gamut that the profile describes, and would oversaturate them. The program sets it to 0%, and `--remove` restores the previous value.
+- **Extended Dynamic Range** (EDR) raises the backlight while HDR content is visible on a laptop, and darkens everything else to compensate. KWin only estimates the brightness of the backlight, so ordinary content may shift slightly during that time. The program does not change this setting, which has no effect on ordinary content otherwise.
+- **Adaptive Backlight Modulation** alters colors to save power. KWin turns it off in the accuracy mode. In the performance mode, it should be set to 0.
 
 ### Options
 
@@ -208,7 +217,7 @@ Contributions should not add dependencies without need. A report about a display
 
 - The correction is only as good as the EDID. Some manufacturers store approximate values, and the aging of a panel is not taken into account.
 - HDR and wide color gamut have to be turned off for the display, because KWin uses other profiles in those modes.
-- In the accuracy mode, KWin approximates the darkest levels, up to about level 6 of 255, with a straight line. They appear slightly darker than intended.
+- In the accuracy mode, KWin approximates the darkest levels, up to about level 6 of 255, with a straight line. They appear slightly darker than intended, and the lowest of them may not be distinguishable from black. The performance mode is not affected.
 - With gamma 2.4 or the sRGB curve, the hue of saturated colors can deviate slightly, because the curve is applied to the channels of the panel.
 - Direct scanout has been confirmed with an AMD graphics card on KWin 6.8.4. It also depends on the window and on the graphics driver.
 
