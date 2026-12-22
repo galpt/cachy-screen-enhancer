@@ -1,0 +1,8 @@
+#!/usr/bin/env python3
+"""Run cachy-screen-enhancer from a checkout or a packaged directory."""
+
+import sys
+
+from cse.cli import main
+
+sys.exit(main())
