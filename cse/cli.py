@@ -54,7 +54,7 @@ class Application:
             self._console.confirm("Apply this correction?")
         description = f"{display.panel.name} ({correction.declared.name}, {builder[Menu.TONE].title})"
         profile = Profile(description, correction.calibrate(display.panel), score.metadata)
-        tradeoff = Tradeoff.EFFICIENCY if correction.allows_scanout else None
+        tradeoff = Tradeoff.EFFICIENCY if correction.allows_scanout else Tradeoff.ACCURACY
         path = self._installer.install(display, profile.serialize(), tradeoff)
         self._console.success(f"The correction of {display.name} is active and survives a restart.")
         self._console.table((

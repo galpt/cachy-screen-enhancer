@@ -100,6 +100,8 @@ Summary
 
 *Direct scanout* means that a fullscreen window is shown without being composited first, which lowers latency and power consumption. The performance mode is intended for games.
 
+The mode also decides the *Color accuracy* setting of the display in System Settings. The accuracy mode selects *Prefer color accuracy*, with which KWin composites with 16 instead of 10 bits per color. This reduces rounding errors at the cost of some memory bandwidth and power. The performance mode selects *Prefer efficiency*, without which direct scanout is not possible while a profile is active.
+
 ### Color standards
 
 The color standard is the color space that the corrected display presents to applications. It is a choice of the accuracy mode, as the performance mode always presents sRGB.

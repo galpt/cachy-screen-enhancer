@@ -12,7 +12,8 @@ from cse.options import CorrectionBuilder, Menu
 
 STATE = {
     "HDR": "disabled", "Wide Color Gamut": "disabled", "ICC profile": "none",
-    "Color profile source": "EDID", "Color power preference": "prefer accuracy",
+    "Color profile source": "EDID",
+    "Color power preference": "prefer efficiency and performance",
 }
 FIELDS = {"iccprofile": "ICC profile", "colorProfileSource": "Color profile source",
           "colorPowerTradeoff": "Color power preference"}

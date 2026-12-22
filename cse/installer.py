@@ -80,12 +80,8 @@ class Installer:
             and self._is_own(Path(settings.profile))
         )
 
-    def install(self, display: Display, profile: bytes, tradeoff: Tradeoff | None) -> Path:
-        """Install a profile and return its path.
-
-        The preference between accuracy and efficiency stays as it is if no
-        other one is given.
-        """
+    def install(self, display: Display, profile: bytes, tradeoff: Tradeoff) -> Path:
+        """Install a profile and return its path."""
         if display.obstacle:
             raise KWinError(f"{display.name}: {display.obstacle}")
         is_first = not self.is_installed(display)
@@ -96,8 +92,7 @@ class Installer:
         path = self._profiles / f"{_PREFIX}{display.uuid}-{digest}.icc"
         self._profiles.mkdir(parents=True, exist_ok=True)
         path.write_bytes(profile)
-        settings = ColorSettings(
-            ProfileSource.ICC, str(path), tradeoff or display.settings.tradeoff)
+        settings = ColorSettings(ProfileSource.ICC, str(path), tradeoff)
         try:
             self._kwin.configure(display.name, settings)
         except KWinError:
