@@ -18,6 +18,9 @@ The corrected display presents itself as a standard color space. [DisplayCAL](ht
   - [White point](#white-point)
   - [Other display settings](#other-display-settings)
   - [Options](#options)
+- [Comparison of modes](#comparison-of-modes)
+  - [Differences in shadows](#differences-in-shadows)
+  - [Comparing by eye](#comparing-by-eye)
 - [Design](#design)
   - [Virtual display](#virtual-display)
   - [DisplayCAL score](#displaycal-score)
@@ -158,6 +161,53 @@ A menu is skipped if its option is given. The following command prepares a displ
 ```sh
 ./cachy-screen-enhancer --display DP-1 --mode performance --yes
 ```
+
+## Comparison of modes
+
+Each of the following commands replaces the previous correction and takes effect immediately, so the modes can be tried in any order. An option that is left out returns to its default, and does not keep the value of the previous command.
+
+| Mode | Command | Advantages | Disadvantages |
+|------|---------|------------|---------------|
+| Default | `./cachy-screen-enhancer --yes` | Most accurate colors and shadows | No direct scanout; the darkest five levels are slightly too dark |
+| Deep shadows | `./cachy-screen-enhancer --tone deep --yes` | High contrast, colors can appear more vivid | Inaccurate shadows; the darkest details disappear; no direct scanout |
+| Gamma 2.4 | `./cachy-screen-enhancer --tone 2.4 --yes` | Deeper shadows for films in a dark room | Midtones are darker as well; no direct scanout |
+| sRGB curve | `./cachy-screen-enhancer --tone srgb --yes` | Detail in dark scenes is easier to see | Less contrast; no direct scanout |
+| Performance | `./cachy-screen-enhancer --mode performance --yes` | Direct scanout; accurate shadows down to black | Colors of the panel are not corrected |
+
+The performance mode can be combined with any tone curve, e.g., `--mode performance --tone deep`. If two modes look the same in ordinary use, the default is preferable, because it is the accurate one. The DisplayCAL score does not help with the choice of a tone curve, as it describes only the range of colors.
+
+### Differences in shadows
+
+The following table shows which level of gray appears for a given level in the picture, from 0 (black) to 255 (white). Gamma 2.2 is the default and the accurate result. The values are calculated, and assume that the EDID is right.
+
+| Level in the picture | Gamma 2.2 | Gamma 2.4 | sRGB curve | Deep shadows |
+|---------------------:|----------:|----------:|-----------:|-------------:|
+| 8 | 8 | 6 | 17 | 2 |
+| 16 | 16 | 12 | 23 | 7 |
+| 24 | 24 | 19 | 30 | 17 |
+| 32 | 32 | 26 | 37 | 26 |
+| 64 | 64 | 56 | 66 | 62 |
+| 128 | 128 | 120 | 127 | 129 |
+| 192 | 192 | 187 | 191 | 193 |
+
+Deep shadows differs from the default mainly below level 40. The difference is obvious in a dark game or film, and hard to see on a bright web page.
+
+### Comparing by eye
+
+A comparison is reliable only if nothing but the mode changes:
+
+1. Set the display to its usual brightness, and turn off Night Light and automatic brightness.
+2. Dim the room, as reflections hide the difference between dark grays.
+3. Open a picture or a paused video with a dark scene that still contains detail, such as a night landscape.
+4. Switch between the modes, and wait a few seconds after each change, so that the eyes can adapt.
+
+The following command switches between the default mode and deep shadows whenever Enter is pressed. It ends with Ctrl+C, and the mode that was named last stays active:
+
+```sh
+bash -c 'while true; do for tone in 2.2 deep; do ./cachy-screen-enhancer --tone $tone --yes >/dev/null; read -rp "Now showing: $tone. Press Enter to switch. "; done; done'
+```
+
+With several displays, `--display` and the name of one have to be added to every command.
 
 ## Design
 
