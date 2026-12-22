@@ -65,6 +65,8 @@ The files in an `output` directory are found only in the checkout that version 2
 
 Early releases of version 1 also copied profiles to `/usr/share/color/icc/colord`. Only the administrator can delete those, so the program prints the command that does it.
 
+The code of version 1 remains available in the [`v1` branch](https://github.com/galpt/cachy-screen-enhancer/tree/v1), but is no longer maintained. The correction of version 2 should be [removed](#removal) before version 1 is used again.
+
 ### Removal
 
 ```sh
